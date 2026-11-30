@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Container, Row, Col, Card, Button, Badge } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
-
+axios.get('/api/cursos')
 
 const cursosIniciales = [
   { codigo: 'CRS001', nombre: 'Fundamentos de Programación', area: 'Tecnología', duracion: '40 horas', cuposSeccion: 25, totalAnual: 850, profesor: 'Juan López', precio: 250000, img: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=500' },

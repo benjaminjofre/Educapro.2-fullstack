@@ -1,9 +1,27 @@
 import React from 'react';
-import { Navbar, Nav, Container } from 'react-bootstrap';
-import { Link, useLocation } from 'react-router-dom';
+import { Navbar, Nav, Container, Button } from 'react-bootstrap';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+
+const ENLACES = {
+  ESTUDIANTE: [['/', 'Inicio'], ['/contacto', 'Inscripción'], ['/pago', 'Pago Matrícula'], ['/estudiante', 'Mi Portal']],
+  VENDEDOR: [['/vendedor', 'Panel Vendedor']],
+  ADMIN: [['/', 'Inicio'], ['/vendedor', 'Ventas'], ['/admin', 'Gestión Académica'],
+          ['/estadisticas', 'Reportes'], ['/director', 'Director'],
+          ['/coordinador', 'Coordinador'], ['/profesor', 'Docentes'], ['/admin/cursos', 'Cursos'],],
+};
 
 export default function NavigationBar() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { auth, logout } = useAuth();
+
+  const enlaces = auth ? ENLACES[auth.rol] || [] : [['/', 'Inicio']];
+
+  const salir = () => {
+    logout();
+    navigate('/');
+  };
 
   return (
     <Navbar bg="primary" variant="dark" expand="lg" className="shadow-sm sticky-top">
@@ -14,15 +32,19 @@ export default function NavigationBar() {
         <Navbar.Toggle aria-controls="navbarNav" />
         <Navbar.Collapse id="navbarNav">
           <Nav className="me-auto" activeKey={location.pathname}>
-            <Nav.Link as={Link} to="/" eventKey="/">Inicio</Nav.Link>
-            <Nav.Link as={Link} to="/contacto" eventKey="/contacto">Inscripción</Nav.Link>
-            <Nav.Link as={Link} to="/pago" eventKey="/pago">Pago Matrícula</Nav.Link>
-            <Nav.Link as={Link} to="/estudiante" eventKey="/estudiante">Mi Portal</Nav.Link>
-            <Nav.Link as={Link} to="/profesor" eventKey="/profesor">Portal Docente</Nav.Link>
-            <Nav.Link as={Link} to="/admin" eventKey="/admin">Gestión Académica</Nav.Link>
-            <Nav.Link as={Link} to="/estadisticas" eventKey="/estadisticas">Reportes</Nav.Link>
-            <Nav.Link as={Link} to="/director" eventKey="/director">Director</Nav.Link>
-            <Nav.Link as={Link} to="/coordinador" eventKey="/coordinador">Coordinador</Nav.Link>
+            {enlaces.map(([ruta, texto]) => (
+              <Nav.Link key={ruta} as={Link} to={ruta} eventKey={ruta}>{texto}</Nav.Link>
+            ))}
+          </Nav>
+          <Nav className="align-items-lg-center gap-2">
+            {auth ? (
+              <>
+                <Navbar.Text className="text-white small">{auth.nombre} ({auth.rol})</Navbar.Text>
+                <Button variant="outline-light" size="sm" onClick={salir}>Cerrar sesión</Button>
+              </>
+            ) : (
+              <Nav.Link as={Link} to="/login">Iniciar sesión</Nav.Link>
+            )}
           </Nav>
         </Navbar.Collapse>
       </Container>

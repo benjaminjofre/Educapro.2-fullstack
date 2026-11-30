@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 
 export default function Contacto() {
   const navigate = useNavigate();
@@ -14,40 +15,48 @@ export default function Contacto() {
 
   const [validated, setValidated] = useState(false);
   const [mensajeExito, setMensajeExito] = useState(false);
+  const [errorApi, setErrorApi] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const form = e.currentTarget;
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
 
-    if (form.checkValidity() === false) {
-      e.stopPropagation();
-      setValidated(true);
-      return;
-    }
-
+  if (form.checkValidity() === false) {
+    e.stopPropagation();
     setValidated(true);
-    setMensajeExito(true);
+    return;
+  }
 
+  setValidated(true);
 
-    const alumno = {
-      nombre: formData.nombre,
-      rut: formData.rut,
-      email: formData.email,
-      telefono: formData.telefono,
-      curso: formData.curso,
-      pagado: false
-    };
+  const alumno = {
+    nombre: formData.nombre,
+    rut: formData.rut,
+    email: formData.email,
+    telefono: formData.telefono,
+    curso: formData.curso,
+    pagado: false
+  };
+
+  try {
+    await axios.post('/api/inscribir', alumno);
+    } catch (err) {
+      if (err.response) {
+        setErrorApi(err.response.data?.message || 'No se pudo registrar la inscripción.');
+        return;
+      }
+      console.log('Backend no disponible, se guarda solo localmente.');
+    }
+    {errorApi && <Alert variant="danger" className="mb-4">{errorApi}</Alert>}
+
     localStorage.setItem('alumnoInscrito', JSON.stringify(alumno));
-
-
-    setTimeout(() => {
-      navigate('/pago');
-    }, 1000);
+    setMensajeExito(true);
+    setTimeout(() => navigate('/pago'), 1000);
   };
 
   return (

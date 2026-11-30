@@ -3,14 +3,33 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
-import { MemoryRouter } from 'react-router-dom';
-
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 
 import CourseCard from '../components/CourseCard';
 import StudentPortal from '../pages/Estudiante';
 import Contacto from '../pages/Contacto';
-import ProfesorAuthGuard from '../components/ProfesorAuthGuard';
-import AdminAuthGuard from '../components/AdminAuthGuard';
+import RoleGuard from '../components/RoleGuard';
+import { AuthProvider } from '../auth/AuthContext';
+
+// Renderiza una ruta protegida por rol dentro de un AuthProvider
+const renderGuard = (roles) =>
+  render(
+    <MemoryRouter initialEntries={['/panel']}>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<div>Pantalla de login</div>} />
+          <Route
+            path="/panel"
+            element={
+              <RoleGuard roles={roles}>
+                <div>Contenido protegido</div>
+              </RoleGuard>
+            }
+          />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>
+  );
 
 describe('Suite de 10 Pruebas Unitarias - EducaPro (Vitest + React Testing Library)', () => {
 
@@ -38,7 +57,6 @@ describe('Suite de 10 Pruebas Unitarias - EducaPro (Vitest + React Testing Libra
     expect(screen.getByText(/Tecnología/i)).toBeInTheDocument();
   });
 
-
   it('2. Debe ejecutar el callback "onSelect" pasando el código del curso al hacer clic en Matricularse', () => {
     const handleSelectSpy = vi.fn();
     render(
@@ -59,7 +77,6 @@ describe('Suite de 10 Pruebas Unitarias - EducaPro (Vitest + React Testing Libra
     expect(handleSelectSpy).toHaveBeenCalledTimes(1);
     expect(handleSelectSpy).toHaveBeenCalledWith('CRS002');
   });
-
 
   it('3. Debe mostrar el mensaje "No tienes cursos activos" en el Portal Estudiantil cuando no hay sesión', () => {
     render(
@@ -127,44 +144,23 @@ describe('Suite de 10 Pruebas Unitarias - EducaPro (Vitest + React Testing Libra
     expect(screen.getByText(/Ingresa un RUT válido\./i)).toBeInTheDocument();
   });
 
-  it('7. Debe rechazar el acceso al Portal Docente y mostrar error si las credenciales son incorrectas', () => {
-    render(
-      <ProfesorAuthGuard>
-        <div>Contenido Protegido Docente</div>
-      </ProfesorAuthGuard>
-    );
+  it('7. Debe redirigir al login si no hay sesión e intenta entrar a una ruta protegida', () => {
+    renderGuard(['ADMIN']);
 
-    fireEvent.change(screen.getByLabelText(/Correo Electrónico Docente/i), {
-      target: { value: 'error@educapro.cl' }
-    });
-    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
-      target: { value: 'claveerronea' }
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /Ingresar al Portal Docente/i }));
-
-    expect(screen.getByText(/Correo o contraseña incorrectos/i)).toBeInTheDocument();
-    expect(screen.queryByText('Contenido Protegido Docente')).not.toBeInTheDocument();
+    expect(screen.getByText('Pantalla de login')).toBeInTheDocument();
+    expect(screen.queryByText('Contenido protegido')).not.toBeInTheDocument();
   });
 
-  it('8. Debe permitir el acceso al Administrador cuando ingresa credenciales válidas y guardar la sesión', () => {
-    render(
-      <AdminAuthGuard>
-        <div data-testid="admin-panel">Panel de Gestión Académica</div>
-      </AdminAuthGuard>
-    );
+  it('8. Debe permitir al ADMIN y denegar al ESTUDIANTE en una ruta solo de administrador', () => {
+    localStorage.setItem('auth', JSON.stringify({ token: 't', nombre: 'Ana', rol: 'ADMIN' }));
+    const { unmount } = renderGuard(['ADMIN']);
+    expect(screen.getByText('Contenido protegido')).toBeInTheDocument();
+    unmount();
 
-    fireEvent.change(screen.getByLabelText(/Correo de Administrador/i), {
-      target: { value: 'admin@educapro.cl' }
-    });
-    fireEvent.change(screen.getByLabelText(/Contraseña/i), {
-      target: { value: 'admin123' }
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: /Ingresar como Administrador/i }));
-
-    expect(screen.getByTestId('admin-panel')).toBeInTheDocument();
-    expect(sessionStorage.getItem('adminAuth')).toBe('true');
+    localStorage.setItem('auth', JSON.stringify({ token: 't', nombre: 'Luis', rol: 'ESTUDIANTE' }));
+    renderGuard(['ADMIN']);
+    expect(screen.getByText(/Acceso denegado/i)).toBeInTheDocument();
+    expect(screen.queryByText('Contenido protegido')).not.toBeInTheDocument();
   });
 
   it('9. Debe simular (Mock) una respuesta asíncrona de Axios para la obtención del catálogo de cursos', async () => {
@@ -175,9 +171,9 @@ describe('Suite de 10 Pruebas Unitarias - EducaPro (Vitest + React Testing Libra
 
     vi.spyOn(axios, 'get').mockResolvedValueOnce({ data: mockCursos });
 
-    const response = await axios.get('http://localhost:5000/api/cursos');
+    const response = await axios.get('/api/v1/cursos');
 
-    expect(axios.get).toHaveBeenCalledWith('http://localhost:5000/api/cursos');
+    expect(axios.get).toHaveBeenCalledWith('/api/v1/cursos');
     expect(response.data.length).toBe(2);
     expect(response.data[0].codigo).toBe('CRS001');
   });

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert } from 'react-bootstrap';
 import { useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
 
 export default function Pago() {
   const navigate = useNavigate();
@@ -24,9 +25,9 @@ export default function Pago() {
     setFormData({ ...formData, [name]: value });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const form = e.currentTarget;
+  const handleSubmit = async (e) => {
+  e.preventDefault();
+  const form = e.currentTarget;
 
     if (form.checkValidity() === false) {
       e.stopPropagation();
@@ -35,6 +36,16 @@ export default function Pago() {
     }
 
     if (alumno) {
+      try {
+        await axios.post('/api/pagar', { rut: alumno.rut });
+      } catch (err) {
+        if (err.response) {
+          alert(err.response.data?.message || 'No se pudo procesar el pago.');
+          return;
+        }
+        console.log('Backend no disponible, pago registrado solo localmente.');
+      }
+
       const alumnoActualizado = { ...alumno, pagado: true };
       localStorage.setItem('alumnoInscrito', JSON.stringify(alumnoActualizado));
 

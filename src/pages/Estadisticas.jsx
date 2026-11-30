@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Table, Button } from 'react-bootstrap';
 import * as XLSX from 'xlsx';
+import axios from 'axios';
 
 export default function Estadisticas() {
   const [reporteCursos, setReporteCursos] = useState([
@@ -10,6 +11,12 @@ export default function Estadisticas() {
     { codigo: 'CRS004', nombre: 'Electrónica Básica', inscritos: 450 },
     { codigo: 'CRS005', nombre: 'Gestión de Proyectos', inscritos: 550 }
   ]);
+
+    useEffect(() => {
+      axios.get('/api/stats')
+      .then((res) => setTotalMatriculas(res.data.totalMatriculas))
+      .catch(() => {});
+    }, []);
 
   const [totalMatriculas, setTotalMatriculas] = useState(3200);
 

@@ -1,15 +1,10 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-
-
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './auth/AuthContext';
+import RoleGuard from './components/RoleGuard';
 import NavigationBar from './components/NavigationBar';
-
-
-import AdminAuthGuard from './components/AdminAuthGuard';
-import ProfesorAuthGuard from './components/ProfesorAuthGuard';
-
-
 import Home from './pages/Home';
+import Acceso from './pages/Acceso';
 import Contacto from './pages/Contacto';
 import Pago from './pages/Pago';
 import Estudiante from './pages/Estudiante';
@@ -18,47 +13,35 @@ import Admin from './pages/Admin';
 import Estadisticas from './pages/Estadisticas';
 import Director from './pages/Director';
 import Coordinador from './pages/Coordinador';
+import Vendedor from './pages/Vendedor';
+
+const ESTUDIANTE = ['ESTUDIANTE', 'ADMIN'];
+const SOLO_ADMIN = ['ADMIN'];
 
 export default function App() {
   return (
-    <Router>
-      <NavigationBar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/contacto" element={<Contacto />} />
-        <Route path="/pago" element={<Pago />} />
-        <Route path="/estudiante" element={<Estudiante />} />
-        <Route path="/estadisticas" element={<Estadisticas />} />
-        <Route path="/director" element={<Director />} />
+    <AuthProvider>
+      <Router>
+        <NavigationBar />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Acceso />} />
 
-        <Route
-          path="/profesor"
-          element={
-            <ProfesorAuthGuard>
-              <Profesor />
-            </ProfesorAuthGuard>
-          }
-        />
+          <Route path="/contacto" element={<RoleGuard roles={ESTUDIANTE}><Contacto /></RoleGuard>} />
+          <Route path="/pago" element={<RoleGuard roles={ESTUDIANTE}><Pago /></RoleGuard>} />
+          <Route path="/estudiante" element={<RoleGuard roles={ESTUDIANTE}><Estudiante /></RoleGuard>} />
 
-        <Route
-          path="/admin"
-          element={
-            <AdminAuthGuard>
-              <Admin />
-            </AdminAuthGuard>
-          }
-        />
-        <Route
-          path="/coordinador"
-          element={
-            <AdminAuthGuard>
-              <Coordinador />
-            </AdminAuthGuard>
-          }
-        />
+          <Route path="/vendedor" element={<RoleGuard roles={['VENDEDOR', 'ADMIN']}><Vendedor /></RoleGuard>} />
 
-        <Route path="*" element={<Contacto />} />
-      </Routes>
-    </Router>
+          <Route path="/admin" element={<RoleGuard roles={SOLO_ADMIN}><Admin /></RoleGuard>} />
+          <Route path="/estadisticas" element={<RoleGuard roles={SOLO_ADMIN}><Estadisticas /></RoleGuard>} />
+          <Route path="/director" element={<RoleGuard roles={SOLO_ADMIN}><Director /></RoleGuard>} />
+          <Route path="/coordinador" element={<RoleGuard roles={SOLO_ADMIN}><Coordinador /></RoleGuard>} />
+          <Route path="/profesor" element={<RoleGuard roles={SOLO_ADMIN}><Profesor /></RoleGuard>} />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Router>
+    </AuthProvider>
   );
 }
