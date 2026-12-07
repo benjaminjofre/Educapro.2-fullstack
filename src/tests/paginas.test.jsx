@@ -17,6 +17,7 @@ import Director from '../pages/Director';
 import Estadisticas from '../pages/Estadisticas';
 import Vendedor from '../pages/Vendedor';
 import Admin from '../pages/Admin';
+import AdminCursos from '../pages/AdminCursos';
 import { mockApi, restaurarApi, respuesta, sesion } from './apiMock';
 
 // Monta una página con los proveedores reales y rutas de destino "marcadoras"
@@ -434,5 +435,123 @@ describe('EducaPro - páginas conectadas al gateway /api/v1', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
 
     expect(await screen.findByText('El usuario tiene compras registradas')).toBeInTheDocument();
+  });
+
+  it('21. Admin: crea un usuario validando RUN, correo y contraseña antes de enviarlo', async () => {
+    sesion('ADMIN');
+    const llamadas = mockApi({
+      'GET /api/v1/auth/me': { nombreCompleto: 'Usuario ADMIN', rol: 'ADMIN' },
+      'GET /api/v1/usuarios': [],
+      'POST /api/v1/usuarios': respuesta(201, { id: 10 }),
+    });
+    montar(<Admin />, { ruta: '/admin', patron: '/admin' });
+
+    fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo usuario' }));
+    const escribir = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+    // Primer intento con RUN de dígito verificador incorrecto: no se envía nada
+    escribir('RUN', '12.345.678-9');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    expect(screen.getByText('RUN inválido.')).toBeInTheDocument();
+    expect(llamadas.some((l) => l.metodo === 'POST')).toBe(false);
+
+    // Corrige los datos y elige el rol PROFESOR
+    escribir('RUN', '22.222.222-2');
+    escribir('Rol', 'PROFESOR');
+    escribir('Nombre', 'Juan');
+    escribir('Apellidos', 'Pérez');
+    escribir('Correo', 'juan@profesor.duoc.cl');
+    escribir('Contraseña', 'clave1');
+    escribir('Dirección', 'Calle 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Usuario creado.')).toBeInTheDocument();
+    expect(llamadas.find((l) => l.metodo === 'POST').body).toMatchObject({
+      run: '222222222', rol: 'PROFESOR', email: 'juan@profesor.duoc.cl', password: 'clave1',
+    });
+  });
+
+  it('22. Admin: al editar sin escribir contraseña se envía null (se conserva la actual)', async () => {
+    sesion('ADMIN');
+    const llamadas = mockApi({
+      'GET /api/v1/auth/me': { nombreCompleto: 'Usuario ADMIN', rol: 'ADMIN' },
+      'GET /api/v1/usuarios': [{
+        id: 3, run: '123456785', nombre: 'Eva', apellidos: 'Estudiante', nombreCompleto: 'Eva Estudiante',
+        email: 'eva@duoc.cl', rol: 'ESTUDIANTE', direccion: 'Calle 1',
+      }],
+      'PUT /api/v1/usuarios/3': { id: 3 },
+    });
+    montar(<Admin />, { ruta: '/admin', patron: '/admin' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Apellidos'), { target: { value: 'Soto' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Usuario actualizado.')).toBeInTheDocument();
+    expect(llamadas.find((l) => l.metodo === 'PUT').body).toMatchObject({ apellidos: 'Soto', password: null });
+  });
+
+  it('23. Gestión de cursos: crea un curso con oferta y stock crítico', async () => {
+    sesion('ADMIN');
+    const llamadas = mockApi({
+      'GET /api/v1/auth/me': { nombreCompleto: 'Usuario ADMIN', rol: 'ADMIN' },
+      'GET /api/v1/cursos': CURSOS,
+      'GET /api/v1/categorias': [{ id: 1, nombre: 'Tecnología' }],
+      'POST /api/v1/cursos': respuesta(201, { codigo: 'CRS010' }),
+    });
+    montar(<AdminCursos />, { ruta: '/admin/cursos', patron: '/admin/cursos' });
+
+    expect(await screen.findByText('Fundamentos de Programación')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+ Nuevo curso' }));
+    const escribir = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    escribir('Código', 'CRS010');
+    escribir('Nombre', 'Python Avanzado');
+    escribir('Categoría', 'Tecnología');
+    escribir('Duración', '30 horas');
+    escribir('Profesor', 'Juan López');
+    escribir('Cupos anuales (stock)', '100');
+    escribir('Stock crítico (opcional)', '10');
+    escribir('Precio (CLP)', '200000');
+    escribir('Precio oferta (opcional)', '150000');
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByText('Curso creado.')).toBeInTheDocument();
+    expect(llamadas.find((l) => l.metodo === 'POST').body).toMatchObject({
+      codigo: 'CRS010', area: 'Tecnología', totalAnual: 100, stockCritico: 10, precio: 200000, precioOferta: 150000,
+    });
+  });
+
+  it('24. Gestión de cursos: rechaza un precio de oferta mayor o igual al precio normal', async () => {
+    sesion('ADMIN');
+    const llamadas = mockApi({
+      'GET /api/v1/auth/me': { nombreCompleto: 'Usuario ADMIN', rol: 'ADMIN' },
+      'GET /api/v1/cursos': CURSOS,
+      'GET /api/v1/categorias': [],
+    });
+    montar(<AdminCursos />, { ruta: '/admin/cursos', patron: '/admin/cursos' });
+
+    // Edita CRS001 (precio 250.000) poniendo una "oferta" más cara
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Editar' }))[0]);
+    fireEvent.change(screen.getByLabelText('Precio oferta (opcional)'), { target: { value: '300000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(screen.getByText(/precio de oferta debe ser menor/)).toBeInTheDocument();
+    expect(llamadas.some((l) => l.metodo === 'PUT')).toBe(false);
+  });
+
+  it('25. Gestión de cursos: muestra el 409 del backend al eliminar un curso con ventas', async () => {
+    sesion('ADMIN');
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mockApi({
+      'GET /api/v1/auth/me': { nombreCompleto: 'Usuario ADMIN', rol: 'ADMIN' },
+      'GET /api/v1/cursos': CURSOS,
+      'GET /api/v1/categorias': [],
+      'DELETE /api/v1/cursos/CRS001': respuesta(409, { status: 409, message: 'El curso tiene ventas registradas' }),
+    });
+    montar(<AdminCursos />, { ruta: '/admin/cursos', patron: '/admin/cursos' });
+
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Eliminar' }))[0]);
+
+    expect(await screen.findByText('El curso tiene ventas registradas')).toBeInTheDocument();
   });
 });
