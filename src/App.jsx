@@ -3,6 +3,7 @@ import { AuthProvider } from './auth/AuthContext';
 import { CarritoProvider } from './carrito/CarritoContext';
 import RoleGuard from './components/RoleGuard';
 import NavigationBar from './components/NavigationBar';
+import PieContacto from './components/PieContacto';
 import Home from './pages/Home';
 import Acceso from './pages/Acceso';
 import Contacto from './pages/Contacto';
@@ -52,6 +53,7 @@ export function Rutas() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <PieContacto />
     </>
   );
 }
