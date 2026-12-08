@@ -554,4 +554,27 @@ describe('EducaPro - páginas conectadas al gateway /api/v1', () => {
 
     expect(await screen.findByText('El curso tiene ventas registradas')).toBeInTheDocument();
   });
+
+  it('26. Home muestra la zona de contacto con teléfonos para llamar y WhatsApp', async () => {
+    mockApi({ 'GET /api/v1/cursos': CURSOS, 'GET /api/v1/categorias': [] });
+    montar(<Home />);
+    await screen.findAllByTestId('course-card');
+
+    // La sección queda identificada por su título para lectores de pantalla.
+    const zona = screen.getByRole('region', { name: '¿Tienes dudas? Conversemos' });
+    expect(within(zona).getByText('Admisión')).toBeInTheDocument();
+    expect(within(zona).getByText('Servicios Académicos')).toBeInTheDocument();
+
+    // Los números se muestran formateados y enlazan a una llamada (tel:).
+    const llamada = within(zona).getByRole('link', { name: '(+56) 2 2941 3370' });
+    expect(llamada).toHaveAttribute('href', 'tel:+56229413370');
+    expect(within(zona).getByRole('link', { name: '600 410 2026' })).toHaveAttribute('href', 'tel:6004102026');
+
+    // WhatsApp abre wa.me en otra pestaña solo con los dígitos.
+    const whatsapp = within(zona).getByRole('link', { name: /\+56 9 7314 2265/ });
+    expect(whatsapp).toHaveAttribute('href', 'https://wa.me/56973142265');
+    expect(whatsapp).toHaveAttribute('target', '_blank');
+
+    expect(within(zona).getByRole('button', { name: 'Contáctanos' })).toHaveAttribute('href', 'mailto:contacto@educapro.cl');
+  });
 });
