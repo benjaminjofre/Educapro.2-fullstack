@@ -23,8 +23,17 @@ export function formatearTelefono(numero) {
   return numero;
 }
 
-const enlace = { color: '#ffc107', fontWeight: 600 };
-const separador = { borderTop: '1px solid rgba(255,255,255,.35)', margin: '1rem 0' };
+export const COLORES = {
+  fondo: 'linear-gradient(135deg, #0a3a8c 0%, #0d6efd 100%)',
+  acento: '#ffc107',
+  texto: '#ffffff',
+  suave: 'rgba(255, 255, 255, 0.75)',
+};
+
+const enlace = { color: COLORES.acento, fontWeight: 600 };
+const titulo = { color: COLORES.acento };
+const separador = { borderTop: `1px solid ${COLORES.suave}`, opacity: 0.5, margin: '1rem 0' };
+const nota = { color: COLORES.suave };
 
 function Telefono({ numero }) {
   return (
@@ -42,46 +51,46 @@ function WhatsApp({ numero }) {
   );
 }
 
-export default function SeccionContacto() {
+export default function PieContacto() {
   return (
-    <section id="contacto" className="text-white mt-5" style={{ backgroundColor: '#1e1e1e' }} aria-labelledby="titulo-contacto">
+    <footer id="contacto" className="text-white mt-5 border-top border-4 border-warning" style={{ background: COLORES.fondo }} aria-labelledby="titulo-contacto">
       <Container className="py-5">
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
-          <h2 id="titulo-contacto" className="h3 fw-bold mb-0">¿Tienes dudas? Conversemos</h2>
+          <h2 id="titulo-contacto" className="h3 fw-bold mb-0">🎓 ¿Tienes dudas? Conversemos</h2>
           <Button
             href={`mailto:${CONTACTO.correo}`}
-            variant="outline-light"
-            className="rounded-pill px-4 fw-bold text-uppercase"
+            variant="warning"
+            className="rounded-pill px-4 fw-bold text-uppercase text-dark shadow-sm"
           >
             Contáctanos
           </Button>
         </div>
         <Row className="g-4">
           <Col md={4}>
-            <h3 className="h5 fw-bold">Admisión</h3>
+            <h3 style={titulo} className="h5 fw-bold">Admisión</h3>
             <div><Telefono numero={CONTACTO.admision.telefono} /></div>
             <div>WhatsApp: <WhatsApp numero={CONTACTO.admision.whatsapp} /></div>
-            <div className="small text-white-50 mt-2">Lunes a viernes, 9:00 a 18:00 h</div>
+            <div className="small mt-2" style={nota}>Lunes a viernes, 9:00 a 18:00 h</div>
           </Col>
           <Col md={4}>
-            <h3 className="h5 fw-bold text-uppercase">Mesa de servicios</h3>
+            <h3 style={titulo} className="h5 fw-bold text-uppercase">Mesa de servicios</h3>
             <div>WhatsApp: <WhatsApp numero={CONTACTO.mesa.whatsapp} /></div>
             <ul className="list-unstyled mb-0 mt-2">
               {SERVICIOS.map((s) => <li key={s}>{s}</li>)}
             </ul>
           </Col>
           <Col md={4}>
-            <h3 className="h5 fw-bold">Teléfonos</h3>
+            <h3 style={titulo} className="h5 fw-bold">Teléfonos</h3>
             {CONTACTO.telefonos.map((t) => <div key={t}><Telefono numero={t} /></div>)}
-            <div className="small text-white-50 mt-2">Te podríamos llamar desde estos números.</div>
+            <div className="small mt-2" style={nota}>Te podríamos llamar desde estos números.</div>
             <div className="mt-2">
               <a href={`mailto:${CONTACTO.correo}`} style={enlace}>{CONTACTO.correo}</a>
             </div>
           </Col>
         </Row>
         <div style={separador} />
-        <p className="small text-white-50 mb-0">EducaPro · Instituto de formación técnica · Admisión 2026</p>
+        <p className="small mb-0" style={nota}>EducaPro · Instituto de formación técnica · Admisión 2026</p>
       </Container>
-    </section>
+    </footer>
   );
 }

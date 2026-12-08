@@ -18,6 +18,7 @@ import Estadisticas from '../pages/Estadisticas';
 import Vendedor from '../pages/Vendedor';
 import Admin from '../pages/Admin';
 import AdminCursos from '../pages/AdminCursos';
+import { Rutas } from '../App';
 import { mockApi, restaurarApi, respuesta, sesion } from './apiMock';
 
 // Monta una página con los proveedores reales y rutas de destino "marcadoras"
@@ -555,13 +556,21 @@ describe('EducaPro - páginas conectadas al gateway /api/v1', () => {
     expect(await screen.findByText('El curso tiene ventas registradas')).toBeInTheDocument();
   });
 
-  it('26. Home muestra la zona de contacto con teléfonos para llamar y WhatsApp', async () => {
+  it('26. El pie de contacto aparece en todas las páginas con teléfonos para llamar y WhatsApp', async () => {
     mockApi({ 'GET /api/v1/cursos': CURSOS, 'GET /api/v1/categorias': [] });
-    montar(<Home />);
-    await screen.findAllByTestId('course-card');
+    // Se monta la app completa en /login para comprobar que el pie no es exclusivo de la portada.
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <AuthProvider>
+          <CarritoProvider>
+            <Rutas />
+          </CarritoProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    );
 
-    // La sección queda identificada por su título para lectores de pantalla.
-    const zona = screen.getByRole('region', { name: '¿Tienes dudas? Conversemos' });
+    // El pie queda identificado como información de contacto del sitio para lectores de pantalla.
+    const zona = screen.getByRole('contentinfo', { name: '🎓 ¿Tienes dudas? Conversemos' });
     expect(within(zona).getByText('Admisión')).toBeInTheDocument();
     expect(within(zona).getByText('Servicios Académicos')).toBeInTheDocument();
 
